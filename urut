@@ -1,0 +1,147 @@
+// import visualization libraries {
+const {
+  Array1DTracer,
+  Array2DTracer,
+  Layout,
+  LogTracer,
+  Tracer,
+  VerticalLayout,
+} = require('algorithm-visualizer');
+// }
+
+// define tracer variables {
+const arrayTracer = new Array1DTracer('Array');
+const bucketsTracer = new Array2DTracer('Buckets');
+const logTracer = new LogTracer('Console');
+// }
+
+// define input data
+const data = [35, 12, 45, 22, 50, 15, 48, 31, 40, 10];
+
+// bucket sort helpers
+function computeMinMax(arr) {
+  let min = arr[0];
+  let max = arr[0];
+  for (let i = 1; i < arr.length; i++) {
+    if (arr[i] < min) min = arr[i];
+    if (arr[i] > max) max = arr[i];
+  }
+  return { min, max };
+}
+
+(function main() {
+  // visualize layout {
+  Layout.setRoot(new VerticalLayout([arrayTracer, bucketsTracer, logTracer]));
+  arrayTracer.set(data);
+  Tracer.delay();
+  // }
+
+  const n = data.length;
+  const { min: minV, max: maxV } = computeMinMax(data);
+
+  const k = Math.ceil(Math.sqrt(n)); // jumlah bucket
+  const bucketRange = Math.ceil((maxV - minV + 1) / k); // lebar tiap bucket
+
+  logTracer.println(`Data: [${data.join(', ')}]`);
+  logTracer.println(`n = ${n}, min = ${minV}, max = ${maxV}`);
+  logTracer.println(`k = ${k}, bucketRange = ${bucketRange}`);
+  Tracer.delay();
+
+  // buat bucket kosong
+  const buckets = [];
+  for (let i = 0; i < k; i++) {
+    buckets.push([]);
+  }
+
+  // visualize: set bucket awal (kosong) {
+  bucketsTracer.set(buckets);
+  Tracer.delay();
+  // }
+
+  // distribusikan elemen ke bucket
+  for (let i = 0; i < data.length; i++) {
+    const x = data[i];
+    let index = Math.floor((x - minV) / bucketRange);
+    if (index >= k) index = k - 1; // antisipasi out of range
+
+    logTracer.println(`Masukkan ${x} ke bucket ${index}`);
+    // highlight elemen di array utama {
+    arrayTracer.select(i);
+    Tracer.delay();
+    arrayTracer.deselect(i);
+    // }
+
+    buckets[index].push(x);
+
+    // update visual buckets {
+    bucketsTracer.set(buckets);
+    const col = buckets[index].length - 1;
+    bucketsTracer.select(index, col);
+    Tracer.delay();
+    bucketsTracer.deselect(index, col);
+    // }
+  }
+
+  // fungsi insertion sort untuk satu bucket (dengan visual)
+  function insertionSortBucket(buckets, bucketIndex) {
+    const bucket = buckets[bucketIndex];
+    logTracer.println(`Insertion sort pada bucket ${bucketIndex}: [${bucket.join(', ')}]`);
+    Tracer.delay();
+
+    for (let i = 1; i < bucket.length; i++) {
+      const key = bucket[i];
+      let j = i - 1;
+
+      // highlight elemen yang sedang disisipkan
+      bucketsTracer.select(bucketIndex, i);
+      Tracer.delay();
+
+      while (j >= 0 && bucket[j] > key) {
+        // geser elemen ke kanan
+        bucket[j + 1] = bucket[j];
+        j--;
+
+        bucketsTracer.set(buckets);
+        bucketsTracer.select(bucketIndex, j + 1);
+        Tracer.delay();
+        bucketsTracer.deselect(bucketIndex, j + 1);
+      }
+      bucket[j + 1] = key;
+
+      // update visual setelah penyisipan
+      bucketsTracer.set(buckets);
+      bucketsTracer.select(bucketIndex, j + 1);
+      Tracer.delay();
+      bucketsTracer.deselect(bucketIndex, j + 1);
+    }
+
+    logTracer.println(`Bucket ${bucketIndex} sesudah sort: [${bucket.join(', ')}]`);
+    Tracer.delay();
+  }
+
+  // sort setiap bucket
+  for (let i = 0; i < k; i++) {
+    if (buckets[i].length > 0) {
+      insertionSortBucket(buckets, i);
+    }
+  }
+
+  // gabungkan semua bucket
+  const sortedData = [];
+  logTracer.println('Gabungkan semua bucket:');
+  Tracer.delay();
+
+  for (let i = 0; i < k; i++) {
+    for (let j = 0; j < buckets[i].length; j++) {
+      const x = buckets[i][j];
+      sortedData.push(x);
+      logTracer.println(`Ambil ${x} dari bucket ${i} → array hasil`);
+      arrayTracer.set(sortedData); // update array hasil
+      Tracer.delay();
+    }
+  }
+
+  logTracer.println(`Hasil akhir: [${sortedData.join(', ')}]`);
+  arrayTracer.set(sortedData);
+  Tracer.delay();
+})();
